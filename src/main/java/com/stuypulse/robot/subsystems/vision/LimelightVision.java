@@ -64,6 +64,10 @@ public class LimelightVision extends SubsystemBase{
         PipelineMode(int pipeline){
             this.pipeline = pipeline;
         }
+
+        public int getPipeline() {
+            return this.pipeline;
+        }
     }
 
     private MegaTagMode megaTagMode;
@@ -91,6 +95,7 @@ public class LimelightVision extends SubsystemBase{
         setMegaTagMode(MegaTagMode.MEGATAG1);
         setWhitelistMode(WhitelistMode.BLUE_REEF_TAGS);
         setIMUMode(1);
+        setPipelineMode(PipelineMode.APRIL_TAGS, "froggy-limelight");
     }
 
     public void setMegaTagMode(MegaTagMode mode) {
@@ -137,6 +142,10 @@ public class LimelightVision extends SubsystemBase{
 
     public WhitelistMode getWhitelistMode() {
         return this.whitelistMode;
+    }
+
+    public PipelineMode getPipelineMode() {
+        return this.pipelineMode;
     }
 
     private void setTagWhitelist(int... ids) {

@@ -1,6 +1,5 @@
 package com.stuypulse.robot.commands.vision;
 
-import com.stuypulse.robot.constants.Settings.Vision;
 import com.stuypulse.robot.subsystems.vision.LimelightVision;
 import com.stuypulse.robot.subsystems.vision.LimelightVision.PipelineMode;
 
