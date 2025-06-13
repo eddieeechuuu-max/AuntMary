@@ -55,8 +55,20 @@ public class LimelightVision extends SubsystemBase{
         }
     }
 
+    public enum PipelineMode {
+        APRIL_TAGS(0),
+        GP_DETECTION(1);
+
+        private int pipeline;
+        
+        PipelineMode(int pipeline){
+            this.pipeline = pipeline;
+        }
+    }
+
     private MegaTagMode megaTagMode;
     private WhitelistMode whitelistMode;
+    private PipelineMode pipelineMode;
     private int imuMode;
     private int maxTagCount;
 
@@ -89,6 +101,18 @@ public class LimelightVision extends SubsystemBase{
                 break;
             case MEGATAG2:
                 CommandSwerveDrivetrain.getInstance().setVisionMeasurementStdDevs(Settings.Vision.MT2_STDEVS);
+                break;
+        }
+    }
+
+    public void setPipelineMode(PipelineMode mode, String limelight) {
+        this.pipelineMode = mode;
+        switch (mode) {
+            case APRIL_TAGS:
+                LimelightHelpers.setPipelineIndex(limelight, 0);
+                break;
+            case GP_DETECTION:
+                LimelightHelpers.setPipelineIndex(limelight, 1);
                 break;
         }
     }
@@ -142,6 +166,10 @@ public class LimelightVision extends SubsystemBase{
             : LimelightHelpers.getBotPoseEstimate_wpiRed(limelightName);
     }
 
+    public Pose3d getGamepiecePose(String limelightName) {
+        return LimelightHelpers.getTargetPose3d_RobotSpace(limelightName);
+    }
+
     private PoseEstimate getMegaTag2PoseEstimate(String limelightName) {
         return Robot.isBlue() 
             ? LimelightHelpers.getBotPoseEstimate_wpiBlue_MegaTag2(limelightName)
@@ -152,6 +180,7 @@ public class LimelightVision extends SubsystemBase{
         Pose2d pose = CommandSwerveDrivetrain.getInstance().getPose();
         return pose.getX() < Field.LENGTH / 2 == Robot.isBlue();
     }
+
 
     private void updateWhitelistMode() {
         if (robotIsOnBlueSide() && getWhitelistMode() == WhitelistMode.RED_REEF_TAGS) {

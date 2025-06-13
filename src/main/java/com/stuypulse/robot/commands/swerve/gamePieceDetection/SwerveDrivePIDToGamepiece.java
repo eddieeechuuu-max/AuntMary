@@ -1,26 +1,27 @@
 package com.stuypulse.robot.commands.swerve.gamePieceDetection;
 
+import com.stuypulse.robot.Robot;
 import com.stuypulse.robot.commands.swerve.pidToPose.SwerveDrivePIDToPose;
 import com.stuypulse.robot.constants.Gains;
 import com.stuypulse.robot.constants.Gains.Swerve.Alignment;
 import com.stuypulse.robot.constants.Settings;
 import com.stuypulse.robot.constants.Settings.Driver.Drive;
+import com.stuypulse.robot.constants.Settings.Driver.Turn;
 import com.stuypulse.robot.subsystems.swerve.CommandSwerveDrivetrain;
 import com.stuypulse.robot.subsystems.vision.LimelightVision;
 import com.stuypulse.stuylib.control.angle.feedback.AnglePIDController;
-import com.stuypulse.stuylib.control.feedback.PIDController;
 import com.stuypulse.stuylib.input.Gamepad;
 import com.stuypulse.stuylib.math.SLMath;
-import com.stuypulse.stuylib.streams.angles.filters.AMotionProfile;
 import com.stuypulse.stuylib.streams.numbers.IStream;
 import com.stuypulse.stuylib.streams.numbers.filters.LowPassFilter;
-import com.stuypulse.stuylib.streams.numbers.filters.MotionProfile;
-import com.stuypulse.stuylib.streams.numbers.filters.RateLimit;
 import com.stuypulse.stuylib.streams.vectors.VStream;
 import com.stuypulse.stuylib.streams.vectors.filters.VDeadZone;
 import com.stuypulse.stuylib.streams.vectors.filters.VLowPassFilter;
 import com.stuypulse.stuylib.streams.vectors.filters.VRateLimit;
 
+import edu.wpi.first.math.geometry.Pose3d;
+import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.wpilibj2.command.Command;
 
 
@@ -30,7 +31,11 @@ public class SwerveDrivePIDToGamepiece extends Command {
     private CommandSwerveDrivetrain swerve;
     private final Gamepad driver;
 
+
+    AnglePIDController anglePIDController;
+    
     private final VStream driverTranslationalSpeed;
+    private final IStream driverTurn;
 
     public SwerveDrivePIDToGamepiece(Gamepad driver) {
         swerve = CommandSwerveDrivetrain.getInstance();
@@ -45,12 +50,24 @@ public class SwerveDrivePIDToGamepiece extends Command {
                 new VRateLimit(Drive.MAX_TELEOP_ACCEL),
                 new VLowPassFilter(Drive.RC));
 
-        xController = new PIDController(Gains.Swerve.Alignment.XY.kP, Gains.Swerve.Alignment.XY.kI, Gains.Swerve.Alignment.XY.kD)
-            .setSetpointFilter(new MotionProfile(Settings.Swerve.Alignment.Constraints.DEFAULT_MAX_VELOCITY, Settings.Swerve.Alignment.Constraints.DEFAULT_MAX_ACCELERATION));
+        driverTurn = IStream.create(driver::getRightX)
+            .filtered(
+                x -> SLMath.deadband(x, Turn.DEADBAND),
+                x -> SLMath.spow(x, Turn.POWER),
+                x -> x * Turn.MAX_TELEOP_TURN_SPEED,
+                new LowPassFilter(Turn.RC));
 
-        angleController = new AnglePIDController(Alignment.THETA.kP, Alignment.THETA.kI, Alignment.THETA.kD)
-            .setSetpointFilter(new AMotionProfile(Settings.Swerve.Alignment.Constraints.DEFUALT_MAX_ANGULAR_VELOCITY, Settings.Swerve.Alignment.Constraints.DEFAULT_MAX_ANGULAR_ACCELERATION));
+        this.driver = driver;   
+
+        anglePIDController = new AnglePIDController(Alignment.THETA.kP, Alignment.THETA.kI, Alignment.THETA.kD);
                 
         addRequirements(swerve);
     }
+
+    @Override
+    public void execute() {
+        if (vision.getMaxTagCount() != 0) {
+            Pose3d coralPose = vision.getGamepiecePose("froggy-limelight");
+        }
+}
 }
