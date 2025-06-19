@@ -49,6 +49,7 @@ public class SuperStructure extends SubsystemBase{
         L3_BACK(ElevatorState.L3_BACK, ArmState.L3_BACK),
         L4_FRONT(ElevatorState.L4_FRONT, ArmState.L4_FRONT),
         L4_BACK(ElevatorState.L4_BACK, ArmState.L4_BACK),
+        AUTON_END(ElevatorState.L4_FRONT, ArmState.AUTON_END),
         ALGAE_L2_FRONT(ElevatorState.ALGAE_L2_FRONT, ArmState.ALGAE_L2_FRONT),
         ALGAE_L3_FRONT(ElevatorState.ALGAE_L3_FRONT, ArmState.ALGAE_L3_FRONT),
         ALGAE_L2_BACK(ElevatorState.ALGAE_L2_BACK, ArmState.ALGAE_L2_BACK),
@@ -166,7 +167,11 @@ public class SuperStructure extends SubsystemBase{
             arm.setMotionProfileConstraints(Settings.Arm.Constraints.MAX_VEL_CATAPULT, Settings.Arm.Constraints.MAX_ACCEL_CATAPULT);
         }
         else if (Robot.getMode() == RobotMode.AUTON) {
-            arm.setMotionProfileConstraints(Settings.Arm.Constraints.MAX_VEL_AUTON, Settings.Arm.Constraints.MAX_ACCEL_AUTON);
+            if (armState == ArmState.ALGAE_L2_FRONT || armState == ArmState.ALGAE_L3_FRONT) {
+                arm.setMotionProfileConstraints(Settings.Arm.Constraints.ALGAE_VEL_AUTON, Settings.Arm.Constraints.ALGAE_ACCEL_AUTON);
+            } else {
+                arm.setMotionProfileConstraints(Settings.Arm.Constraints.MAX_VEL_AUTON, Settings.Arm.Constraints.MAX_ACCEL_AUTON);
+            }
         }
         else {
             if (arm.isFunnelSide(armState)) {

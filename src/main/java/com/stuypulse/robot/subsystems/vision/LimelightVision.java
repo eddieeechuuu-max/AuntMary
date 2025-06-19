@@ -6,7 +6,9 @@
 
 package com.stuypulse.robot.subsystems.vision;
 
+import com.ctre.phoenix6.mechanisms.swerve.LegacySwerveRequest.RobotCentric;
 import com.stuypulse.robot.Robot;
+import com.stuypulse.robot.Robot.RobotMode;
 import com.stuypulse.robot.constants.Cameras;
 import com.stuypulse.robot.constants.Field;
 import com.stuypulse.robot.constants.Cameras.Camera;
@@ -18,10 +20,12 @@ import com.stuypulse.robot.util.vision.LimelightHelpers.PoseEstimate;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Pose3d;
 import edu.wpi.first.math.util.Units;
+import edu.wpi.first.wpilibj.smartdashboard.Field2d;
+import edu.wpi.first.wpilibj.smartdashboard.FieldObject2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
-public class LimelightVision extends SubsystemBase{
+public class LimelightVision extends SubsystemBase {
 
     private static final LimelightVision instance;
 
@@ -41,8 +45,14 @@ public class LimelightVision extends SubsystemBase{
     public enum WhitelistMode {
         BLUE_REEF_TAGS(Field.BLUE_REEF_TAG_IDS),
         RED_REEF_TAGS(Field.RED_REEF_TAG_IDS),
-        REEF_TAGS_BLUE_CS(Field.REEF_TAGS_BLUE_CS),
-        REEF_TAGS_RED_CS(Field.REEF_TAGS_RED_CS);
+        BLUE_CS_TAGS(Field.BLUE_CS_TAGS),
+        RED_CS_TAGS(Field.RED_CS_TAGS),
+        BLUE_PROCESSOR_TAG(Field.BLUE_PROCESSOR),
+        RED_PROCESSOR_TAG(Field.RED_PROCESSOR),
+        BLUE_BARGE_TAGS(Field.BLUE_SIDE_BARGE_TAGS),
+        RED_BARGE_TAGS(Field.RED_SIDE_BARGE_TAGS);
+        // ALL_REEF_TAGS_AND_BLUE_CS(Field.ALL_REEF_TAGS_AND_BLUE_CS),
+        // ALL_REEF_TAGS_AND_RED_CS(Field.ALL_REEF_TAGS_AND_RED_CS);
 
         private int[] ids;
 
@@ -71,10 +81,11 @@ public class LimelightVision extends SubsystemBase{
     }
 
     private MegaTagMode megaTagMode;
-    private WhitelistMode whitelistMode;
+    private WhitelistMode[] whitelistModes;
     private PipelineMode pipelineMode;
     private int imuMode;
     private int maxTagCount;
+    private FieldObject2d gamePiece;
 
     private LimelightVision() {
         for (Camera camera : Cameras.LimelightCameras) {
@@ -95,6 +106,8 @@ public class LimelightVision extends SubsystemBase{
         setMegaTagMode(MegaTagMode.MEGATAG1);
         setWhitelistMode(WhitelistMode.BLUE_REEF_TAGS);
         setIMUMode(1);
+
+        gamePiece = Field.FIELD2D.getObject("Gamepiece Pose");
         setPipelineMode(PipelineMode.APRIL_TAGS, "froggy-limelight");
     }
 
@@ -122,26 +135,57 @@ public class LimelightVision extends SubsystemBase{
         }
     }
 
-    public void setWhitelistMode(WhitelistMode mode) {
-        this.whitelistMode = mode;
-        switch (mode) {
-            case BLUE_REEF_TAGS:
-                setTagWhitelist(Field.BLUE_REEF_TAG_IDS);
-                break;
-            case RED_REEF_TAGS:
-                setTagWhitelist(Field.RED_REEF_TAG_IDS);
-                break;
-            case REEF_TAGS_BLUE_CS:
-                setTagWhitelist(Field.REEF_TAGS_BLUE_CS);
-                break;
-            case REEF_TAGS_RED_CS:    
-                setTagWhitelist(Field.REEF_TAGS_RED_CS);
-                break;
-        }
+    public void setPipelineMode(int pipeline, String limelightName) {
+        LimelightHelpers.setPipelineIndex(limelightName, pipeline);
     }
 
-    public WhitelistMode getWhitelistMode() {
-        return this.whitelistMode;
+    public void setWhitelistMode(WhitelistMode... modes) {
+        int totalLength = 0;
+
+        for (WhitelistMode mode : modes) {
+            totalLength += mode.getIds().length;
+        }
+    
+        int[] combined = new int[totalLength];
+        int index = 0;
+        for (WhitelistMode mode : modes) {
+            for (int id : mode.getIds()) {
+                combined[index++] = id;
+            }
+        }
+
+        setTagWhitelist(combined); 
+    }
+
+    public WhitelistMode[] getWhitelistModes() {
+        return this.whitelistModes;
+    }
+
+    public boolean isWhitelistMode(WhitelistMode mode) {
+        if (whitelistModes != null) {
+            for (WhitelistMode m : this.whitelistModes) {
+                if (m.equals(mode)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return false;
+    }
+
+    public boolean isWhitelistMode(WhitelistMode... modes) {
+        if (whitelistModes != null) {
+            int count = 0;
+            for (WhitelistMode mode : modes) {
+                for (WhitelistMode m : this.whitelistModes) {
+                    if (m.equals(mode)) {
+                        count++;
+                    }
+                }
+            }
+            return count == modes.length;
+        }
+        return false;
     }
 
     public PipelineMode getPipelineMode() {
@@ -192,17 +236,25 @@ public class LimelightVision extends SubsystemBase{
 
 
     private void updateWhitelistMode() {
-        if (robotIsOnBlueSide() && getWhitelistMode() == WhitelistMode.RED_REEF_TAGS) {
-            setWhitelistMode(WhitelistMode.BLUE_REEF_TAGS);
-        }
-        if (!robotIsOnBlueSide() && getWhitelistMode() == WhitelistMode.BLUE_REEF_TAGS) {
-            setWhitelistMode(WhitelistMode.RED_REEF_TAGS);
-        }
-        if (robotIsOnBlueSide() && getWhitelistMode() == WhitelistMode.REEF_TAGS_BLUE_CS) {
-            setWhitelistMode(WhitelistMode.REEF_TAGS_BLUE_CS);
-        }
-        if (robotIsOnBlueSide() && getWhitelistMode() == WhitelistMode.REEF_TAGS_RED_CS) {
-            setWhitelistMode(WhitelistMode.REEF_TAGS_RED_CS);
+        if (Robot.getMode() == RobotMode.DISABLED) { // whitelist alliance tags during disabled loop
+            if (Robot.isBlue()) {
+                setWhitelistMode(WhitelistMode.BLUE_REEF_TAGS);
+            } else {
+                setWhitelistMode(WhitelistMode.RED_REEF_TAGS);
+            }
+        } else {
+            if (robotIsOnBlueSide() && isWhitelistMode(WhitelistMode.RED_REEF_TAGS)) {
+                setWhitelistMode(WhitelistMode.BLUE_REEF_TAGS);
+            }
+            if (!robotIsOnBlueSide() && isWhitelistMode(WhitelistMode.BLUE_REEF_TAGS)) {
+                setWhitelistMode(WhitelistMode.RED_REEF_TAGS);
+            }
+            if (robotIsOnBlueSide() && isWhitelistMode(WhitelistMode.BLUE_REEF_TAGS, WhitelistMode.RED_REEF_TAGS, WhitelistMode.BLUE_CS_TAGS)) {
+                setWhitelistMode(WhitelistMode.BLUE_REEF_TAGS, WhitelistMode.RED_REEF_TAGS, WhitelistMode.BLUE_CS_TAGS);
+            }
+            if (robotIsOnBlueSide() && isWhitelistMode(WhitelistMode.BLUE_REEF_TAGS, WhitelistMode.RED_REEF_TAGS, WhitelistMode.RED_CS_TAGS)) {
+                setWhitelistMode(WhitelistMode.BLUE_REEF_TAGS, WhitelistMode.RED_REEF_TAGS, WhitelistMode.RED_CS_TAGS);
+            }
         }
     }
 
@@ -226,7 +278,7 @@ public class LimelightVision extends SubsystemBase{
                 PoseEstimate poseEstimate = (megaTagMode == MegaTagMode.MEGATAG2)
                     ? getMegaTag2PoseEstimate(camera.getName())
                     : getMegaTag1PoseEstimate(camera.getName());
-                
+
                 if (poseEstimate != null && poseEstimate.tagCount > 0) {
                     CommandSwerveDrivetrain.getInstance().addVisionMeasurement(poseEstimate.pose, poseEstimate.timestampSeconds);
                     SmartDashboard.putBoolean("Vision/" + camera.getName() + "/Has Data", true);
@@ -241,7 +293,7 @@ public class LimelightVision extends SubsystemBase{
         }
 
         SmartDashboard.putString("Vision/Megatag Mode", getMTmode().toString());
-        SmartDashboard.putString("Vision/Whitelist Mode", getWhitelistMode().toString());
+        // SmartDashboard.putString("Vision/Whitelist Mode", getWhitelistModes().toString());
         SmartDashboard.putNumber("Vision/IMU Mode", imuMode);
     }
 }

@@ -6,8 +6,8 @@ import com.stuypulse.robot.commands.shooter.scoring.ShooterShootL4Front;
 import com.stuypulse.robot.commands.shooter.ShooterStop;
 import com.stuypulse.robot.commands.superStructure.SuperStructureFeed;
 import com.stuypulse.robot.commands.superStructure.SuperStructureWaitUntilAtTarget;
+import com.stuypulse.robot.commands.superStructure.coral.SuperStructureAutonEnd;
 import com.stuypulse.robot.commands.superStructure.coral.SuperStructureCoralL4Front;
-import com.stuypulse.robot.commands.swerve.pidToPose.coral.SwerveDriveCoralScoreAlignAuton;
 import com.stuypulse.robot.commands.swerve.pidToPose.coral.SwerveDriveCoralScoreAlignWithClearance;
 import com.stuypulse.robot.commands.swerve.pidToPose.coral.SwerveDrivePIDToBranchScore;
 import com.stuypulse.robot.constants.Settings;
@@ -132,7 +132,7 @@ public class IKLA extends SequentialCommandGroup {
                     .andThen(
                         new ParallelCommandGroup(
                             new SwerveDrivePIDToBranchScore(CoralBranch.A, 4, true)
-                            .withTranslationalConstraints(5.85, 16.75)
+                            .withTranslationalConstraints(5.5, 16.5)
                                 .withTimeout(5)
                                 .deadlineFor(new LEDApplyPattern(Settings.LED.AUTON_TO_REEF_COLOR)),
                             // new SwerveDriveCoralScoreAlignAuton(CoralBranch.A, 4, true, ElevatorState.L4_FRONT, ArmState.L4_FRONT, 5),
@@ -148,7 +148,12 @@ public class IKLA extends SequentialCommandGroup {
             new WaitCommand(Settings.Shooter.CORAL_SHOOT_TIME_AUTON),
             new ShooterStop(),
 
-            CommandSwerveDrivetrain.getInstance().followPathCommand(paths[3])
+            new ParallelCommandGroup(
+
+                new SuperStructureAutonEnd(),
+                CommandSwerveDrivetrain.getInstance().followPathCommand(paths[3])
+
+            )
 
 
         );

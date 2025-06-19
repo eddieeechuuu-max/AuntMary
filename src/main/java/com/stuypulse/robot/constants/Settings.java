@@ -44,6 +44,7 @@ public interface Settings {
         SmartBoolean LEDS = new SmartBoolean("Enabled Subsystems/LEDs", true);
         SmartBoolean SHOOTER_LIMELIGHT = new SmartBoolean("Enabled Subsystems/Vision/Shooter Limelight is Enabled", true);
         SmartBoolean FUNNEL_LIMELIGHT = new SmartBoolean("Enabled Subsystems/Vision/Funnel Limelight is Enabled", true);
+        SmartBoolean FROGGY_LIMELIGHT = new SmartBoolean("Enabled Subsystems/Vision/Froggy Limelight", true);
     }
 
     public interface Clearances {
@@ -117,7 +118,10 @@ public interface Settings {
                 double TARGET_DISTANCE_FROM_REEF_L3_BACK = Units.inchesToMeters(6.5);
                 double TARGET_DISTANCE_FROM_REEF_L4_BACK = Units.inchesToMeters(7.5);
 
-                double TARGET_DISTANCE_FROM_REEF_L1_FROGGY = Units.inchesToMeters(1);
+                double TARGET_DISTANCE_FROM_REEF_L1_FROGGY_VERSATILE = Units.inchesToMeters(1);
+                double TARGET_DISTANCE_FROM_REEF_L1_FROGGY_ONE = Units.inchesToMeters(8);
+                double TARGET_DISTANCE_FROM_REEF_L1_FROGGY_TWO = Units.inchesToMeters(8);
+                double TARGET_DISTANCE_FROM_REEF_L1_FROGGY_THREE = Units.inchesToMeters(4);
 
                 double TARGET_DISTANCE_FROM_ALGAE_L2 = Units.inchesToMeters(0);
                 double TARGET_DISTANCE_FROM_ALGAE_L3 = Units.inchesToMeters(-1);
@@ -125,16 +129,16 @@ public interface Settings {
                 double TARGET_DISTANCE_FROM_CENTERLINE_FOR_CATAPULT = 1.2;
                 double TARGET_DISTANCE_FROM_CENTERLINE_FOR_BARGE_118 = 0.74 - Units.inchesToMeters(8);
 
-                double Y_DISTANCE_FROM_MIDLINE_FOR_BARGE_AUTO_SHORT = 1.1;
-                double Y_DISTANCE_FROM_MIDLINE_FOR_BARGE_AUTO_LONG = 1.5;
+                double Y_DISTANCE_FROM_MIDLINE_FOR_BARGE_AUTO_SHORT = 0.85;
+                double Y_DISTANCE_FROM_MIDLINE_FOR_BARGE_AUTO_LONG = 1.0;
 
                 double TARGET_DISTANCE_FROM_CORAL_STATION = 0.12;
                 // double TARGET_DISTANCE_FROM_CORAL_STATION_LEFT_RIGHT = Units.inchesToMeters(21);
-                double TARGET_DISTANCE_FROM_CORAL_STATION_IN = Units.inchesToMeters(2);
-                double TARGET_DISTANCE_FROM_CORAL_STATION_OUT = Units.inchesToMeters(21);
+                double TARGET_DISTANCE_FROM_CORAL_STATION_OUT = Units.inchesToMeters(-18);
+                double TARGET_DISTANCE_FROM_CORAL_STATION_IN = Units.inchesToMeters(21);
 
                 Rotation2d ANGLE_FROM_HORIZONTAL_FOR_118 = Rotation2d.fromDegrees(0);
-                Rotation2d ANGLE_FROM_HORIZONTAL_FOR_118_ANGLED = Rotation2d.fromDegrees(30);
+                Rotation2d ANGLE_FROM_HORIZONTAL_FOR_118_AUTON = Rotation2d.fromDegrees(0);
             }
         }
     }
@@ -223,7 +227,7 @@ public interface Settings {
         }
 
         double HEIGHT_TOLERANCE_METERS = 0.04;
-        double HEIGHT_TOLERANCE_TO_SKIP_CLEARANCE = 0.35;
+        double HEIGHT_TOLERANCE_TO_SKIP_CLEARANCE = 0.45;
     }
 
     public interface Arm {
@@ -239,6 +243,8 @@ public interface Settings {
         Rotation2d L2_ANGLE_BACK = Rotation2d.fromDegrees(174.513809);
         Rotation2d L3_ANGLE_BACK = Rotation2d.fromDegrees(156.446319);
         Rotation2d L4_ANGLE_BACK = Rotation2d.fromDegrees(150.859437);
+
+        Rotation2d AUTON_END = Rotation2d.fromDegrees(94.570312);
 
         Rotation2d ALGAE_L2_ANGLE_FRONT = Rotation2d.fromDegrees(-47.724609);
         Rotation2d ALGAE_L3_ANGLE_FRONT = Rotation2d.fromDegrees(-30.013672); 
@@ -274,6 +280,9 @@ public interface Settings {
             Rotation2d MAX_VEL_AUTON = Rotation2d.fromDegrees(1200.0);
             Rotation2d MAX_ACCEL_AUTON = Rotation2d.fromDegrees(2400.0);
 
+            Rotation2d ALGAE_VEL_AUTON = Rotation2d.fromDegrees(600.0);
+            Rotation2d ALGAE_ACCEL_AUTON = Rotation2d.fromDegrees(800.0);
+
             Rotation2d DEFAULT_MAX_VEL_BACK_TO_FEED = Rotation2d.fromDegrees(250.0);
             Rotation2d DEFAULT_MAX_ACCEL_BACK_TO_FEED = Rotation2d.fromDegrees(600.0);
 
@@ -284,15 +293,19 @@ public interface Settings {
             Rotation2d MAX_ACCEL_CATAPULT = Rotation2d.fromDegrees(1500.0);
         }
 
-        Rotation2d ANGLE_TOLERANCE = Rotation2d.fromDegrees(7.0);
-        Rotation2d ANGLE_TOLERANCE_TO_SKIP_CLEARANCE = Rotation2d.fromDegrees(20.0);
+        Rotation2d ANGLE_TOLERANCE_FRONT = Rotation2d.fromDegrees(7.0);
+        Rotation2d ANGLE_TOLERANCE_BACK = Rotation2d.fromDegrees(7.0);
+        Rotation2d ANGLE_TOLERANCE_TO_SKIP_CLEARANCE = Rotation2d.fromDegrees(25.0);
     }
 
     public interface Froggy {
         Rotation2d STOW_ANGLE = Rotation2d.fromDegrees(Constants.Froggy.MAXIMUM_ANGLE.getDegrees() - 9);
         Rotation2d ALGAE_GROUND_PICKUP_ANGLE = Rotation2d.fromDegrees(20);
         Rotation2d CORAL_GROUND_PICKUP_ANGLE = Constants.Froggy.MINIMUM_ANGLE;
-        Rotation2d L1_SCORING_ANGLE = Rotation2d.fromDegrees(52);
+        Rotation2d L1_SCORING_ANGLE_VERSATILE = Rotation2d.fromDegrees(52);
+        Rotation2d L1_SCORING_ANGLE_ONE = Rotation2d.fromDegrees(52);
+        Rotation2d L1_SCORING_ANGLE_TWO = Rotation2d.fromDegrees(54.667969);
+        Rotation2d L1_SCORING_ANGLE_THREE = Rotation2d.fromDegrees(54.667969);
         Rotation2d GOLF_TEE_ALGAE_PICKUP_ANGLE = STOW_ANGLE;
         Rotation2d CLIMB_ANGLE = Constants.Froggy.MAXIMUM_ANGLE;
 
@@ -300,6 +313,10 @@ public interface Settings {
 
         double ALGAE_INTAKE_SPEED = 1.0;
         double ALGAE_OUTTAKE_SPEED = -0.5;
+        double ALGAE_OUTTAKE_SPEED_VERSATILE = -0.5;
+        double CORAL_OUTTAKE_SPEED_ONE = 0.2;
+        double CORAL_OUTTAKE_SPEED_TWO = 0.3;
+        double CORAL_OUTTAKE_SPEED_THREE = 0.2;
         double CORAL_INTAKE_SPEED = -1.0;
         double CORAL_OUTTAKE_SPEED = 0.2;
         double HOLD_ALGAE_SPEED = 0.3;
@@ -337,6 +354,10 @@ public interface Settings {
         LEDPattern PROCESSOR_SCORE_ANGLE = LEDPattern.solid(Color.kPurple);
         LEDPattern INTAKE_COLOR_ALGAE = LEDPattern.solid(Color.kGreen);
         LEDPattern FROGGY_INTAKE_COLOR_CORAL = LEDPattern.solid(Color.kRed);
+
+        LEDPattern FROGGY_SCORE_ONE = LEDPattern.solid(Color.kBlue);
+        LEDPattern FROGGY_SCORE_TWO = LEDPattern.solid(Color.kYellow);
+        LEDPattern FROGGY_SCORE_THREE = LEDPattern.solid(Color.kPurple);
         
         LEDPattern FUNNEL_UNJAM_COLOR = LEDPattern.solid(Color.kBlue);
 

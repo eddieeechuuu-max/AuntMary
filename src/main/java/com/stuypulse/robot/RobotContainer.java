@@ -33,14 +33,20 @@ import com.stuypulse.robot.commands.climb.ClimbOpen;
 import com.stuypulse.robot.commands.climb.ClimbShimmy;
 import com.stuypulse.robot.commands.froggy.pivot.FroggyPivotToAlgaeGroundPickup;
 import com.stuypulse.robot.commands.froggy.pivot.FroggyPivotToCoralGroundPickup;
-import com.stuypulse.robot.commands.froggy.pivot.FroggyPivotToL1;
+import com.stuypulse.robot.commands.froggy.pivot.FroggyPivotToL1One;
+import com.stuypulse.robot.commands.froggy.pivot.FroggyPivotToL1Three;
+import com.stuypulse.robot.commands.froggy.pivot.FroggyPivotToL1Two;
+import com.stuypulse.robot.commands.froggy.pivot.FroggyPivotToL1Versatile;
 import com.stuypulse.robot.commands.froggy.pivot.FroggyPivotToStow;
 import com.stuypulse.robot.commands.froggy.pivot.FroggyPivotWaitUntilCanMoveWithoutColliding;
 import com.stuypulse.robot.commands.froggy.roller.FroggyRollerHoldAlgae;
 import com.stuypulse.robot.commands.froggy.roller.FroggyRollerHoldCoral;
 import com.stuypulse.robot.commands.froggy.roller.FroggyRollerIntakeAlgae;
 import com.stuypulse.robot.commands.froggy.roller.FroggyRollerIntakeCoral;
-import com.stuypulse.robot.commands.froggy.roller.FroggyRollerShootCoral;
+import com.stuypulse.robot.commands.froggy.roller.FroggyRollerShootCoralOne;
+import com.stuypulse.robot.commands.froggy.roller.FroggyRollerShootCoralThree;
+import com.stuypulse.robot.commands.froggy.roller.FroggyRollerShootCoralTwo;
+import com.stuypulse.robot.commands.froggy.roller.FroggyRollerShootCoralVersatile;
 import com.stuypulse.robot.commands.froggy.roller.FroggyRollerStop;
 import com.stuypulse.robot.commands.funnel.FunnelDefaultCommand;
 import com.stuypulse.robot.commands.leds.LEDApplyPattern;
@@ -60,6 +66,10 @@ import com.stuypulse.robot.commands.superStructure.algae.SuperStructureGroundAlg
 import com.stuypulse.robot.commands.superStructure.algae.SuperStructureProcessor;
 import com.stuypulse.robot.commands.superStructure.coral.SuperStructureCoralL1Back;
 import com.stuypulse.robot.commands.superStructure.coral.SuperStructureCoralL1Front;
+import com.stuypulse.robot.commands.superStructure.coral.SuperStructureCoralL2Back;
+import com.stuypulse.robot.commands.superStructure.coral.SuperStructureCoralL2Front;
+import com.stuypulse.robot.commands.superStructure.coral.SuperStructureCoralL3Back;
+import com.stuypulse.robot.commands.superStructure.coral.SuperStructureCoralL3Front;
 import com.stuypulse.robot.commands.superStructure.coral.SuperStructureCoralL4Back;
 import com.stuypulse.robot.commands.superStructure.coral.SuperStructureCoralL4Front;
 import com.stuypulse.robot.commands.swerve.SwerveDriveDrive;
@@ -168,7 +178,23 @@ public class RobotContainer {
 
         // Manual Shoot
         driver.getDPadRight()
-            .onTrue(new ManualShoot())
+            .onTrue(
+                new ConditionalCommand(
+                    new ConditionalCommand(
+                        new FroggyRollerShootCoralVersatile(), 
+                        new ConditionalCommand(
+                            new FroggyRollerShootCoralOne(), 
+                            new ConditionalCommand(
+                                new FroggyRollerShootCoralTwo(),
+                                new FroggyRollerShootCoralThree(),
+                                () -> froggy.getPivotState() == PivotState.L1_SCORE_ANGLE_TWO
+                            ), 
+                            () -> froggy.getPivotState() == PivotState.L1_SCORE_ANGLE_ONE), 
+                        () -> froggy.getPivotState() == PivotState.L1_SCORE_ANGLE_VERSATILE),
+                    new ManualShoot(),
+                    () -> froggy.getPivotState() == PivotState.L1_SCORE_ANGLE_VERSATILE ||  froggy.getPivotState() == PivotState.L1_SCORE_ANGLE_ONE ||  froggy.getPivotState() == PivotState.L1_SCORE_ANGLE_TWO ||  froggy.getPivotState() == PivotState.L1_SCORE_ANGLE_THREE
+                    )
+                )
             .whileTrue(new LEDApplyPattern(Settings.LED.MANUAL_SHOOT_COLOR))
             .onFalse(new ShooterStop().onlyIf(() -> shooter.getState() != ShooterState.HOLD_ALGAE))
             .onFalse(new WaitUntilCommand(() -> Clearances.isArmClearFromReef() && Clearances.isArmClearFromBarge())
@@ -179,7 +205,7 @@ public class RobotContainer {
             .onFalse(new WaitUntilCommand(() -> Clearances.isFroggyClearFromAllObstables())
                 .andThen(new FroggyPivotToStow()));
 
-        // ground algae intake and reset
+        // ground froggy algae intake and reset
         driver.getLeftTriggerButton()
             .onTrue(new Reset())
             .onTrue(new FroggyPivotToAlgaeGroundPickup())
@@ -204,7 +230,7 @@ public class RobotContainer {
 
         // L1
         driver.getRightBumper()
-            .onTrue(new BuzzController(driver).onlyIf(() -> !Clearances.canMoveFroggyWithoutColliding(PivotState.L1_SCORE_ANGLE) && !shooter.hasCoral()))
+            .onTrue(new BuzzController(driver).onlyIf(() -> !Clearances.canMoveFroggyWithoutColliding(PivotState.L1_SCORE_ANGLE_VERSATILE) && !shooter.hasCoral()))
             .whileTrue(new ConditionalCommand(
                 new WaitUntilCommand(() -> Clearances.isArmClearFromReef())
                     .andThen(
@@ -212,19 +238,19 @@ public class RobotContainer {
                             new SuperStructureCoralL1Front(),
                             new SuperStructureCoralL1Back(),
                             () -> swerve.isFrontFacingAllianceReef())),
-                new FroggyPivotWaitUntilCanMoveWithoutColliding(PivotState.L1_SCORE_ANGLE)
-                    .andThen(new FroggyPivotToL1()), 
+                new FroggyPivotWaitUntilCanMoveWithoutColliding(PivotState.L1_SCORE_ANGLE_VERSATILE)
+                    .andThen(new FroggyPivotToL1Versatile()), 
                 () -> shooter.hasCoral()))
             .onFalse(new WaitUntilCommand(() -> Clearances.isFroggyClearFromAllObstables())
                 .andThen(new FroggyPivotToStow().alongWith(new FroggyRollerStop()))
-                .onlyIf(() -> froggy.getPivotState() == PivotState.L1_SCORE_ANGLE && (froggy.getRollerState() == RollerState.SHOOT_CORAL || froggy.getRollerState() == RollerState.STOP)))
+                .onlyIf(() -> froggy.getPivotState() == PivotState.L1_SCORE_ANGLE_VERSATILE && (froggy.getRollerState() == RollerState.SHOOT_CORAL_VERSATILE || froggy.getRollerState() == RollerState.STOP)))
             .onFalse(new ShooterStop().onlyIf(() -> shooter.getState() == ShooterState.SHOOT_CORAL_L1_FRONT || shooter.getState() == ShooterState.SHOOT_CORAL_L1_BACK));
         
         driver.getRightBumper().debounce(0.25)
             .whileTrue(new LEDApplyPattern(Settings.LED.DEFAULT_ALIGN_COLOR)
                 .until(() -> shooter.getState() == ShooterState.SHOOT_CORAL_L1_FRONT || 
                              shooter.getState() == ShooterState.SHOOT_CORAL_L1_FRONT || 
-                             froggy.getRollerState() == RollerState.SHOOT_CORAL))
+                             froggy.getRollerState() == RollerState.SHOOT_CORAL_VERSATILE))
             .whileTrue(new ConditionalCommand(
                 // new WaitUntilCommand(() -> superStructure.getState() == SuperStructureState.L1 && superStructure.atTarget())
                 //     .deadlineFor(new SwerveDrivePIDAssistToClosestL1ShooterReady(driver))
@@ -236,57 +262,143 @@ public class RobotContainer {
                     new ScoreRoutine(driver, 1, false).until(() -> false),
                     () -> swerve.isFrontFacingAllianceReef()
                 ),
-                new WaitUntilCommand(() -> froggy.getCurrentAngle().getDegrees() > PivotState.L1_SCORE_ANGLE.getTargetAngle().getDegrees() - 10)
+                new WaitUntilCommand(() -> froggy.getCurrentAngle().getDegrees() > PivotState.L1_SCORE_ANGLE_VERSATILE.getTargetAngle().getDegrees() - 10)
                     .deadlineFor(new SwerveDrivePIDToClosestL1FroggyReady())
-                    .andThen(new SwerveDrivePIDToClosestL1FroggyScore()
-                        .andThen(new FroggyRollerShootCoral())), 
+                    .andThen(new SwerveDrivePIDToClosestL1FroggyScore(0)
+                        .andThen(new FroggyRollerShootCoralVersatile())), 
                 () -> shooter.hasCoral()))
             .onFalse(new WaitUntilCommand(() -> Clearances.isArmClearFromReef()).andThen(new SuperStructureFeed()).onlyIf(() -> superStructure.getState() == SuperStructureState.L1_FRONT || superStructure.getState() == SuperStructureState.L1_BACK))
             .onFalse(new FroggyRollerStop().onlyIf(() -> froggy.getRollerState() != RollerState.HOLD_CORAL));
 
         // L4 Coral Score + 118 Manual Score
         driver.getTopButton()
+        .onTrue(new BuzzController(driver).onlyIf(() -> !Clearances.canMoveFroggyWithoutColliding(PivotState.L1_SCORE_ANGLE_THREE) && !shooter.hasCoral()))
             .whileTrue(new ConditionalCommand(
-                new ConditionalCommand(
-                    new VisionSetTagWhitelist(WhitelistMode.REEF_TAGS_BLUE_CS),
-                    new VisionSetTagWhitelist(WhitelistMode.REEF_TAGS_RED_CS),
-                    () -> Robot.isBlue())
+                new WaitUntilCommand(() -> Clearances.isArmClearFromReef())
                     .andThen(
-                        new SwerveDriveDriveAlignedToBarge118Clearance(driver, false)
-                            .deadlineFor(new LEDApplyPattern(Settings.LED.BARGE_ALIGNING))
-                            .until(() -> superStructure.getState() == SuperStructureState.BARGE_118 && superStructure.canSkipClearance())
-                            .andThen(new SwerveDriveDriveAlignedToBarge118Score(driver, false))
-                            .alongWith(new WaitUntilCommand(() -> Clearances.isArmClearFromBarge() && Clearances.isArmClearFromReef())
-                                .andThen(new SuperStructureBarge118()))),
-                new ConditionalCommand(
-                    new ScoreRoutine(driver, 4, true).until(() -> false),
-                    new ScoreRoutine(driver, 4, false).until(() -> false), 
-                    () -> swerve.isFrontFacingAllianceReef()),
-                () -> shooter.getState() == ShooterState.HOLD_ALGAE
-            ))
-            .onFalse(new WaitUntilCommand(() -> Clearances.isArmClearFromReef() && Clearances.isArmClearFromBarge())
-                .andThen(new SuperStructureFeed()))
+                        new ConditionalCommand(
+                            new SuperStructureCoralL4Front(),
+                            new SuperStructureCoralL4Back(),
+                            () -> swerve.isFrontFacingAllianceReef())),
+                            new ConditionalCommand(
+                        new FroggyPivotWaitUntilCanMoveWithoutColliding(PivotState.L1_SCORE_ANGLE_THREE)
+                            .andThen(new FroggyPivotToL1Three()),
+                        new FroggyPivotToStow(), 
+                        () -> froggy.getRollerState() == RollerState.HOLD_CORAL), 
+                () -> shooter.hasCoral()))
+            .onFalse(new WaitUntilCommand(() -> Clearances.isFroggyClearFromAllObstables())
+                .andThen(new FroggyPivotToStow().alongWith(new FroggyRollerStop()))
+                .onlyIf(() -> froggy.getPivotState() == PivotState.L1_SCORE_ANGLE_THREE && (froggy.getRollerState() == RollerState.SHOOT_CORAL_THREE || froggy.getRollerState() == RollerState.STOP)))
+            .onFalse(new ShooterStop().onlyIf(() -> shooter.isShootingCoral()))
+            .onFalse(new WaitUntilCommand(() -> Clearances.isArmClearFromReef() && Clearances.isFroggyClearFromAllObstables())
+                .andThen(new SuperStructureFeed().onlyIf(() -> shooter.getState() != ShooterState.HOLD_ALGAE)));
+
+        driver.getTopButton().debounce(0.25)
+            .whileTrue(
+            new ConditionalCommand(
+                new WaitUntilCommand(() -> froggy.getCurrentAngle().getDegrees() > PivotState.L1_SCORE_ANGLE_THREE.getTargetAngle().getDegrees() - 10)
+                    .deadlineFor(new SwerveDrivePIDToClosestL1FroggyReady())
+                    .andThen(new SwerveDrivePIDToClosestL1FroggyScore(3).deadlineFor(new LEDApplyPattern(Settings.LED.FROGGY_SCORE_THREE))
+                    .andThen(new FroggyRollerShootCoralThree())), 
+            new ConditionalCommand(
+                new SwerveDriveDriveAlignedToBarge118Clearance(driver, false)
+                    .deadlineFor(new LEDApplyPattern(Settings.LED.BARGE_ALIGNING))
+                    .until(() -> superStructure.getState() == SuperStructureState.BARGE_118 && superStructure.canSkipClearance())
+                    .andThen(new SwerveDriveDriveAlignedToBarge118Score(driver, false))
+                    .alongWith(new WaitUntilCommand(() -> Clearances.isArmClearFromBarge() && Clearances.isArmClearFromReef())
+                    .andThen(new SuperStructureBarge118())),
+            new ConditionalCommand(
+                new ScoreRoutine(driver, 4, true).until(() -> false),
+                new ScoreRoutine(driver, 4, false).until(() -> false), 
+                () -> swerve.isFrontFacingAllianceReef()),
+            () -> shooter.getState() == ShooterState.HOLD_ALGAE
+        ), 
+        () -> !shooter.hasCoral() && froggy.getRollerState() == RollerState.HOLD_CORAL)
+            )
+            .onFalse(new WaitUntilCommand(() -> Clearances.isArmClearFromReef() && Clearances.isFroggyClearFromAllObstables())
+            .andThen(new SuperStructureFeed().onlyIf(() -> shooter.getState() != ShooterState.HOLD_ALGAE)).alongWith(new FroggyPivotToStow()).andThen(new FroggyRollerStop()))
             .onFalse(new ShooterStop().onlyIf(() -> shooter.isShootingCoral()));
 
         // L3 Coral Score
         driver.getRightButton()
+        .onTrue(new BuzzController(driver).onlyIf(() -> !Clearances.canMoveFroggyWithoutColliding(PivotState.L1_SCORE_ANGLE_TWO) && !shooter.hasCoral()))
             .whileTrue(new ConditionalCommand(
-                new ScoreRoutine(driver, 3, true).until(() -> false),
-                new ScoreRoutine(driver, 3, false).until(() -> false), 
-                () -> swerve.isFrontFacingAllianceReef()))
-            .onFalse(new WaitUntilCommand(() -> Clearances.isArmClearFromReef())
-                .andThen(new SuperStructureFeed()))
-            .onFalse(new ShooterStop().onlyIf(() -> shooter.isShootingCoral()));
+                new WaitUntilCommand(() -> Clearances.isArmClearFromReef())
+                    .andThen(
+                        new ConditionalCommand(
+                            new SuperStructureCoralL3Front(),
+                            new SuperStructureCoralL3Back(),
+                            () -> swerve.isFrontFacingAllianceReef())),
+                new ConditionalCommand(
+                    new FroggyPivotWaitUntilCanMoveWithoutColliding(PivotState.L1_SCORE_ANGLE_TWO)
+                        .andThen(new FroggyPivotToL1Two()),
+                    new FroggyPivotToStow(), 
+                    () -> froggy.getRollerState() == RollerState.HOLD_CORAL), 
+                () -> shooter.hasCoral()))
+            .onFalse(new WaitUntilCommand(() -> Clearances.isFroggyClearFromAllObstables())
+                .andThen(new FroggyPivotToStow().alongWith(new FroggyRollerStop()))
+                .onlyIf(() -> froggy.getPivotState() == PivotState.L1_SCORE_ANGLE_TWO && (froggy.getRollerState() == RollerState.SHOOT_CORAL_TWO || froggy.getRollerState() == RollerState.STOP)))
+            .onFalse(new ShooterStop().onlyIf(() -> shooter.isShootingCoral()))
+            .onFalse(new WaitUntilCommand(() -> Clearances.isArmClearFromReef() && Clearances.isFroggyClearFromAllObstables())
+                .andThen(new SuperStructureFeed().onlyIf(() -> shooter.getState() != ShooterState.HOLD_ALGAE)));
+        
+
+        driver.getRightButton().debounce(0.25)
+        .whileTrue(
+            new ConditionalCommand(
+                new WaitUntilCommand(() -> froggy.getCurrentAngle().getDegrees() > PivotState.L1_SCORE_ANGLE_TWO.getTargetAngle().getDegrees() - 10)
+                    .deadlineFor(new SwerveDrivePIDToClosestL1FroggyReady())
+                    .andThen(new SwerveDrivePIDToClosestL1FroggyScore(2).deadlineFor(new LEDApplyPattern(Settings.LED.FROGGY_SCORE_TWO))
+                        .andThen(new FroggyRollerShootCoralTwo())),
+                    new ConditionalCommand(
+                        new ScoreRoutine(driver, 3, true).until(() -> false),
+                        new ScoreRoutine(driver, 3, false).until(() -> false), 
+                        () -> swerve.isFrontFacingAllianceReef()), 
+            () -> !shooter.hasCoral() && froggy.getRollerState() == RollerState.HOLD_CORAL)
+        )
+        .onFalse(new WaitUntilCommand(() -> Clearances.isArmClearFromReef() && Clearances.isFroggyClearFromAllObstables())
+                .andThen(new SuperStructureFeed().onlyIf(() -> shooter.getState() != ShooterState.HOLD_ALGAE)).alongWith(new FroggyPivotToStow()).andThen(new FroggyRollerStop()))
+        .onFalse(new ShooterStop().onlyIf(() -> shooter.isShootingCoral()));
 
         // L2 Coral Score
         driver.getBottomButton()
+        .onTrue(new BuzzController(driver).onlyIf(() -> !Clearances.canMoveFroggyWithoutColliding(PivotState.L1_SCORE_ANGLE_ONE) && !shooter.hasCoral()))
             .whileTrue(new ConditionalCommand(
-                new ScoreRoutine(driver, 2, true).until(() -> false),
-                new ScoreRoutine(driver, 2, false).until(() -> false), 
-                () -> swerve.isFrontFacingAllianceReef()))
-            .onFalse(new WaitUntilCommand(() -> Clearances.isArmClearFromReef())
-                .andThen(new SuperStructureFeed()))
-            .onFalse(new ShooterStop().onlyIf(() -> shooter.isShootingCoral()));
+                new WaitUntilCommand(() -> Clearances.isArmClearFromReef())
+                    .andThen(
+                        new ConditionalCommand(
+                            new SuperStructureCoralL2Front(),
+                            new SuperStructureCoralL2Back(),
+                            () -> swerve.isFrontFacingAllianceReef())),
+                        new ConditionalCommand(
+                            new FroggyPivotWaitUntilCanMoveWithoutColliding(PivotState.L1_SCORE_ANGLE_ONE)
+                                .andThen(new FroggyPivotToL1One()),
+                            new FroggyPivotToStow(), 
+                            () -> froggy.getRollerState() == RollerState.HOLD_CORAL), 
+                () -> shooter.hasCoral()))
+            .onFalse(new WaitUntilCommand(() -> Clearances.isFroggyClearFromAllObstables())
+                .andThen(new FroggyPivotToStow().alongWith(new FroggyRollerStop()))
+                .onlyIf(() -> froggy.getPivotState() == PivotState.L1_SCORE_ANGLE_ONE && (froggy.getRollerState() == RollerState.SHOOT_CORAL_ONE || froggy.getRollerState() == RollerState.STOP)))
+            .onFalse(new ShooterStop().onlyIf(() -> shooter.isShootingCoral()))
+            .onFalse(new WaitUntilCommand(() -> Clearances.isArmClearFromReef() && Clearances.isFroggyClearFromAllObstables())
+                .andThen(new SuperStructureFeed().onlyIf(() -> shooter.getState() != ShooterState.HOLD_ALGAE)));
+
+        driver.getBottomButton().debounce(0.25)
+        .whileTrue(
+            new ConditionalCommand(
+                new WaitUntilCommand(() -> froggy.getCurrentAngle().getDegrees() > PivotState.L1_SCORE_ANGLE_ONE.getTargetAngle().getDegrees() - 10)
+                    .deadlineFor(new SwerveDrivePIDToClosestL1FroggyReady())
+                    .andThen(new SwerveDrivePIDToClosestL1FroggyScore(1).deadlineFor(new LEDApplyPattern(Settings.LED.FROGGY_SCORE_ONE))
+                        .andThen(new FroggyRollerShootCoralOne())),
+                    new ConditionalCommand(
+                        new ScoreRoutine(driver, 2, true).until(() -> false),
+                        new ScoreRoutine(driver, 2, false).until(() -> false), 
+                        () -> swerve.isFrontFacingAllianceReef()), 
+            () -> !shooter.hasCoral() && froggy.getRollerState() == RollerState.HOLD_CORAL)
+        )
+        .onFalse(new WaitUntilCommand(() -> Clearances.isArmClearFromReef() && Clearances.isFroggyClearFromAllObstables())
+                .andThen(new SuperStructureFeed().onlyIf(() -> shooter.getState() != ShooterState.HOLD_ALGAE)).alongWith(new FroggyPivotToStow()).andThen(new FroggyRollerStop()))
+        .onFalse(new ShooterStop().onlyIf(() -> shooter.isShootingCoral()));
         
         // 118 Auto Score
         driver.getLeftButton()
@@ -433,21 +545,21 @@ public class RobotContainer {
         "Blue F to HP", "Blue D to HP", "Blue C to HP", "Blue B BackOut");
         FDCB_AUTON.registerDefault(autonChooser);
 
-        AutonConfig FDCB_NUDGE_AUTON = new AutonConfig("FDCE Nudge", FDCBNudge::new,
+        AutonConfig FDCB_NUDGE_AUTON = new AutonConfig("FDCB Nudge", FDCBNudge::new,
         "Blue Bottom Nudge", "Blue F to HP", "Blue D to HP", "Blue C to HP", "Blue B BackOut");
         FDCB_NUDGE_AUTON.register(autonChooser);
 
         /**  TOP ALGAE AUTONS **/
 
         AutonConfig H_TWO_ALGAE_AUTON = new AutonConfig("H + 2 Algae", HTwoAlgae::new,
-        "Blue H BackOut", "Blue Barge to IJ (1)", "Blue IJ BackOut", "Blue Barge BackOut");
+        "Blue H BackOut", "Blue Barge to IJ (1)", "Blue IJ BackOut");
         H_TWO_ALGAE_AUTON.register(autonChooser);
 
         // /** BOTTOM ALGAE AUTONS **/
 
-        AutonConfig G_TWO_ALGAE_AUTON = new AutonConfig("G + 2 Algae", GTwoAlgae::new,
-        "Blue G BackOut", "Blue Barge to EF (1)", "Blue EF BackOut", "Blue Barge BackOut");
-        G_TWO_ALGAE_AUTON.register(autonChooser);
+        // AutonConfig G_TWO_ALGAE_AUTON = new AutonConfig("G + 2 Algae", GTwoAlgae::new,
+        // "Blue G BackOut", "Blue Barge to EF (1)", "Blue EF BackOut", "Blue Barge BackOut");
+        // G_TWO_ALGAE_AUTON.register(autonChooser);
 
         SmartDashboard.putData("Autonomous", autonChooser);
     }
