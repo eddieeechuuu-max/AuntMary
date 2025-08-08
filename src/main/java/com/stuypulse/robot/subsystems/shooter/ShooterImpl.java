@@ -7,6 +7,7 @@
 
 package com.stuypulse.robot.subsystems.shooter;
 
+import com.stuypulse.stuylib.network.SmartBoolean;
 import com.stuypulse.stuylib.streams.booleans.BStream;
 import com.stuypulse.stuylib.streams.booleans.filters.BDebounce;
 
@@ -15,6 +16,7 @@ import com.stuypulse.robot.constants.Ports;
 import com.stuypulse.robot.constants.Settings;
 
 import edu.wpi.first.wpilibj.DigitalInput;
+import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 
 import com.ctre.phoenix6.hardware.TalonFX;
@@ -25,23 +27,32 @@ public class ShooterImpl extends Shooter {
     private final TalonFX motor;
 
     private final DigitalInput beamBreak;
-    private final boolean hasCoral;
+    private Timer timer;
+    private double lastNoCoral;
+    private SmartBoolean hasCoral;
 
     protected ShooterImpl() {
         super();
+        timer = new Timer();
+        timer.start();
         motor = new TalonFX(Ports.Shooter.MOTOR, "can_s3");
         Motors.Shooter.MOTOR_CONFIG.configure(motor);
-
+        hasCoral=new SmartBoolean("Shooter/Has Coral Override", false);
         beamBreak = new DigitalInput(Ports.Shooter.BEAM_BREAK);
-
-        // hasCoral = BStream.create(beamBreak).not()
-        //             .filtered(new BDebounce.Both(Settings.Shooter.HAS_CORAL_DEBOUNCE));
-        hasCoral = true;
     }
 
     @Override
     public boolean hasCoral() {
-        return hasCoral;
+        // double currentTime = timer.get();
+        // if (beamBreak.get() == true) {
+        //     lastNoCoral=currentTime;
+        //     return false;
+        // }
+
+        // if(currentTime-lastNoCoral>=Settings.Shooter.HAS_CORAL_DEBOUNCE) return true;
+
+        // return false;
+        return hasCoral.get();//beamBreak.get();
     }
 
     @Override
