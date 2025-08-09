@@ -60,6 +60,7 @@ import com.stuypulse.robot.commands.shooter.ShooterAcquireCoral;
 import com.stuypulse.robot.commands.shooter.ShooterHoldAlgae;
 import com.stuypulse.robot.commands.shooter.ShooterStop;
 import com.stuypulse.robot.commands.shooter.ShooterUnjamCoralBackwards;
+import com.stuypulse.robot.commands.shooter.ToggleHasCoral;
 import com.stuypulse.robot.commands.shooter.scoring.ShooterShootAlgae;
 import com.stuypulse.robot.commands.shooter.scoring.ShooterShootL1Front;
 import com.stuypulse.robot.commands.superStructure.SuperStructureClimb;
@@ -126,7 +127,7 @@ public class RobotContainer {
 
     // Gamepads
     public final CommandXboxController driver = new CommandXboxController(Ports.Gamepad.DRIVER);
-    public final Gamepad operator = new AutoGamepad(Ports.Gamepad.OPERATOR);
+    public final CommandXboxController operator = new CommandXboxController(Ports.Gamepad.OPERATOR);
 
     // Subsystem
     private final CommandSwerveDrivetrain swerve = CommandSwerveDrivetrain.getInstance();
@@ -553,6 +554,9 @@ public class RobotContainer {
         //         .alongWith(new LEDApplyPattern(Settings.LED.CORAL_STATION_ALIGN_COLOR))
         //         .onlyIf(() -> !shooter.hasCoral()))
         //     .onFalse(SwerveDriveDynamicObstacles.reset());
+    
+        operator.x()
+            .onTrue(new ToggleHasCoral());
     }
 
     /**************/

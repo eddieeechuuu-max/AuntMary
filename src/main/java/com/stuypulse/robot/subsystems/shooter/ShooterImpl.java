@@ -42,6 +42,11 @@ public class ShooterImpl extends Shooter {
     }
 
     @Override
+    public void ToggleHasCoral() {
+        this.hasCoral.set(!this.hasCoral.get());
+    }
+
+    @Override
     public boolean hasCoral() {
         // double currentTime = timer.get();
         // if (beamBreak.get() == true) {

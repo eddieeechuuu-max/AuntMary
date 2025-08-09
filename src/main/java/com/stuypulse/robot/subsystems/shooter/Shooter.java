@@ -83,6 +83,7 @@ public abstract class Shooter extends SubsystemBase {
         this.state = state;
     }
 
+    public abstract void ToggleHasCoral();
     public abstract boolean hasCoral();
     public abstract boolean isAboveCoralCurrentThreshold();
     public abstract void setMotorConfig(NeutralModeValue mode);

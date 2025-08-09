@@ -34,6 +34,9 @@ public class ShooterSim extends Shooter {
     }
 
     @Override
+    public void ToggleHasCoral() {}
+
+    @Override
     public boolean isAboveCoralCurrentThreshold() {
         return false;
     }
